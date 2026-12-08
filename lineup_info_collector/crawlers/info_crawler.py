@@ -314,6 +314,21 @@ def _map_musicbrainz_artist(artist: dict, act_name: str, act_url: str) -> dict[s
     }
 
 
+def _retry_after_seconds(value: str | None) -> float:
+    """Parse a retry delay while preserving the API request interval.
+
+    Args:
+        value: Retry-After header value in seconds.
+
+    Returns:
+        A delay of at least the configured MusicBrainz request interval.
+    """
+    try:
+        return max(float(value or 0), constants.MUSICBRAINZ_REQUEST_INTERVAL)
+    except ValueError:
+        return constants.MUSICBRAINZ_REQUEST_INTERVAL
+
+
 class _MusicBrainzClient:
     """Rate-limited client for the MusicBrainz artist API."""
 
@@ -344,12 +359,20 @@ class _MusicBrainzClient:
                 time.sleep(wait)
         self._last_request_at = time.monotonic()
         try:
-            response = requests.get(
-                f"{constants.MUSICBRAINZ_API_URL}/{path}",
-                headers=constants.MUSICBRAINZ_HEADERS,
-                params=params,
-                timeout=constants.REQUEST_TIMEOUT,
-            )
+            response = None
+            for attempt in range(2):
+                response = requests.get(
+                    f"{constants.MUSICBRAINZ_API_URL}/{path}",
+                    headers=constants.MUSICBRAINZ_HEADERS,
+                    params=params,
+                    timeout=constants.REQUEST_TIMEOUT,
+                )
+                if response.status_code != 503 or attempt == 1:
+                    break
+                time.sleep(_retry_after_seconds(response.headers.get("Retry-After")))
+                self._last_request_at = time.monotonic()
+            if response is None:
+                raise RuntimeError("MusicBrainz request did not produce a response")
             response.raise_for_status()
             data = response.json()
         except requests.exceptions.RequestException as error:

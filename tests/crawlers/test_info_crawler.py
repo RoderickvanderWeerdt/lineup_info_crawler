@@ -2,6 +2,7 @@ from lineup_info_collector.crawlers.info_crawler import (
     _choose_info,
     _compare_names,
     _map_musicbrainz_artist,
+    _retry_after_seconds,
     _select_musicbrainz_artist,
 )
 
@@ -88,3 +89,9 @@ def test_choose_info_prefers_allmusic_and_uses_musicbrainz_as_fallback():
 
     assert _choose_info(allmusic, musicbrainz) is allmusic
     assert _choose_info(None, musicbrainz) is musicbrainz
+
+
+def test_retry_after_seconds_honors_api_interval_and_invalid_values():
+    assert _retry_after_seconds("2") == 2
+    assert _retry_after_seconds("0") == 1
+    assert _retry_after_seconds("invalid") == 1
