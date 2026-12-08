@@ -1,5 +1,5 @@
-import requests
 from bs4 import BeautifulSoup, Tag
+import requests
 from unidecode import unidecode
 
 from .. import constants
@@ -24,19 +24,12 @@ def _find_info_url(artist):
     return _parse_info_url(_fetch_search_soup(artist))
 
 
-def _compare_names(line_up_name, info_name):
-    line_up_name = unidecode(line_up_name.lower())
-    info_name = unidecode(info_name.lower()).replace(
-        "&amp;", "&"
-    )  # allmusic replaces & with &amp; (and so do LLM's apparently ;p)
-    info_name = info_name[: info_name.find("(followed") - 1]
-    info_name = info_name[: info_name.find("(be one of") - 1]
-    print("info_name: '", info_name.strip(), "'")
-    print("line_up_name: '", line_up_name, "'")
-    if line_up_name == info_name.strip():
-        return 1
-    # else: #added else in case of unstripped line up name ##Removed else because it is too lacks
-    #     return (' '+info_name.strip()).find(line_up_name) #offset ' ' so that when the line starts with the act name it will return 1 instead of 0
+def _compare_names(line_up_name: str, info_name: str) -> bool:
+    normalized_lineup_name = unidecode(line_up_name).lower().strip()
+    normalized_info_name = unidecode(info_name).lower().replace("&amp;", "&")
+    for suffix in ("(followed", "(be one of"):
+        normalized_info_name = normalized_info_name.split(suffix, maxsplit=1)[0]
+    return normalized_lineup_name == normalized_info_name.strip()
 
 
 def _fetch_info_soup(info_url: str) -> BeautifulSoup:

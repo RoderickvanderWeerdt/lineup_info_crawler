@@ -1,4 +1,4 @@
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from ...params import CrawlParams
 from ..utils import _get_soup
@@ -17,9 +17,16 @@ def parse_pinkpop(soup: BeautifulSoup) -> list[dict]:
     artists = []
     for div in soup.find_all("a", attrs={"data-day": ["friday", "saturday", "sunday"]}):
         text = div.text.strip()
-        artist_name = text[text.find("juni") + len("juni") :]  # remove day from name
-        artist_day = text.split(" ")[0]
-        artists.append({"name": artist_name, "link": div.attrs["href"], "day": artist_day})
+        name_tag = div.find("h3", class_="teaser-title")
+        date_tag = div.find("h5", class_="teaser-title")
+
+        artist_name = name_tag.get_text(strip=True) if isinstance(name_tag, Tag) else text.partition("juni")[2].strip()
+        artist_day = (
+            date_tag.get_text(strip=True).split(maxsplit=1)[0]
+            if isinstance(date_tag, Tag)
+            else text.split(maxsplit=1)[0]
+        )
+        artists.append({"name": artist_name, "link": str(div.attrs["href"]), "day": artist_day})
     return artists
 
 
