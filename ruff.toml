@@ -102,6 +102,7 @@ ignore = [
   "S301", # We want to use pickle files
   "PLR", # I find all these rules to restrictive. Sometimes code has to be complex or methods have to be longer
   "TC", # Typechecking blocks are causing issues on function apps with python 3.13, so we will not check for it.
+  "CPY", # No copyright
 ]
 
 [lint.per-file-ignores]

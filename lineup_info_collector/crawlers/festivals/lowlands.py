@@ -19,8 +19,8 @@ def parse_lowlands_style(soup: BeautifulSoup) -> str:
     Returns:
         The act's backup styles, or an empty string when unavailable.
     """
-    div = soup.find("h2", {"class": "act-detail__subtitle"})
-    return div.text.strip() if div is not None else ""
+    p = soup.find("p", {"class": "act-detail__subtitle"})
+    return p.text.strip() if p is not None else ""
 
 
 def _get_lowlands_styles(url: str) -> str:
@@ -49,9 +49,14 @@ def parse_lowlands(soup: BeautifulSoup) -> list[dict]:
         separately from each artist's detail page.
     """
     artists = []
-    for div in soup.find_all("a", attrs={"class": "act-list-card__button"}):  # changed to 2026 terminology
-        href = "https://www.lowlands.nl" + str(div.attrs["href"])
-        artists.append({"name": div.text.strip(), "link": href})
+    for link in soup.find_all("a", attrs={"class": "act-list-card"}):
+        href = "https://www.lowlands.nl" + str(link.attrs["href"])
+        h2 = link.find("h2", attrs={"class": "act-list-card__name"})
+        if h2:
+            hidden_span = h2.find("span", attrs={"class": "visually-hidden"})
+            if hidden_span:
+                name = hidden_span.text.strip()
+                artists.append({"name": name, "link": href})
     return artists
 
 

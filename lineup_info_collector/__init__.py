@@ -11,8 +11,8 @@ def _apply_backup_styles_fallback(all_info: list[dict]) -> list[dict]:
     return [_check_backup_styles(artist) for artist in all_info]
 
 
-def crawl_lineup_info(params: CrawlParams, verbose: bool = False) -> list[dict]:
+def crawl_lineup_info(params: CrawlParams, *, verbose: bool = False) -> list[dict]:
     """Crawl a festival's lineup and enrich each artist with AllMusic info."""
     artists = lineup_crawler(params)
-    all_info = info_crawler(artists, verbose)
+    all_info = info_crawler(artists, verbose=verbose)
     return _apply_backup_styles_fallback(all_info)
