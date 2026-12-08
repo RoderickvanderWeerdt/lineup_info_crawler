@@ -58,6 +58,21 @@ for artist in artists_info:
 
 ```
 
+### Artist metadata sources
+
+AllMusic is the primary metadata source. When it is unavailable, blocked, has no
+safe exact-name match, or cannot be parsed, the crawler falls back to MusicBrainz.
+MusicBrainz genres populate `genres`; `styles` stays blank because MusicBrainz
+tags are not an equivalent field. Group life spans may populate `activeDate`, but
+person life spans do not. `info_url` identifies the provider that supplied the
+record. Ambiguous names and provider failures retain the existing `";"` missing
+value sentinel and do not stop the rest of the lineup.
+
+MusicBrainz requests use the public API with a descriptive User-Agent and at most
+one request per second. The public service is free for non-commercial use; check
+MusicBrainz commercial terms before commercial deployment. Existing CSV rows are
+not refreshed automatically.
+
 ## Configuration
 
 The `.yaml` files in the `params` directory are used to configure the crawler for different festivals. Each file contains parameters such as the festival name, URL to the lineup page, and CSS selectors to identify artist names on the page.

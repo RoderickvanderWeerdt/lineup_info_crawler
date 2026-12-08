@@ -12,7 +12,7 @@ def _apply_backup_styles_fallback(all_info: list[dict]) -> list[dict]:
 
 
 def crawl_lineup_info(params: CrawlParams, *, verbose: bool = False) -> list[dict]:
-    """Crawl a festival's lineup and enrich each artist with AllMusic info."""
+    """Enrich lineup artists with AllMusic first and MusicBrainz as fallback."""
     artists = lineup_crawler(params)
     all_info = info_crawler(artists, verbose=verbose)
     return _apply_backup_styles_fallback(all_info)
