@@ -9,7 +9,14 @@ from .registry import COLUMNS_WITH_DAY, register
     default_columns=COLUMNS_WITH_DAY,
 )
 def crawl(params: CrawlParams) -> list[dict]:
-    """Crawl Pinkpop's lineup page for artists."""
+    """Crawl Pinkpop's lineup page for artists.
+
+    Args:
+        params: Crawl parameters; must include `"URL"`.
+
+    Returns:
+        A list of artist dicts with `name`, `link`, and `day` keys.
+    """
     soup = _get_soup(params.url)
     artists = []
     for div in soup.find_all("a", attrs={"data-day": ["friday", "saturday", "sunday"]}):
