@@ -69,6 +69,19 @@ def test_map_musicbrainz_person_does_not_use_life_span():
     ] == ";"
 
 
+def test_map_musicbrainz_missing_fields_uses_sentinels_and_preserves_act_url():
+    mapped = _map_musicbrainz_artist(
+        {"id": "artist-id", "name": "Example Band", "type": "Group"},
+        "Example Band",
+        "https://festival/acts/example",
+    )
+
+    assert mapped["activeDate"] == ";"
+    assert mapped["genres"] == ";"
+    assert mapped["styles"] == ";"
+    assert mapped["act_url"] == "https://festival/acts/example"
+
+
 def test_choose_info_prefers_allmusic_and_uses_musicbrainz_as_fallback():
     allmusic = {"info_url": "https://allmusic.com/artist/example"}
     musicbrainz = {"info_url": "https://musicbrainz.org/artist/example"}
