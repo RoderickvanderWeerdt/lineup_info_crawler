@@ -1,30 +1,41 @@
-import requests
 from bs4 import BeautifulSoup, Tag
+import requests
 from unidecode import unidecode
+from playwright.sync_api import sync_playwright
 
 from .. import constants
 
 
-def _fetch_search_soup(artist: str) -> BeautifulSoup:
-    """Fetch AllMusic's artist search results page as HTML."""
-    source_code = requests.get("https://www.allmusic.com/search/artists/" + artist, headers=constants.HEADERS)
-    return BeautifulSoup(source_code.text, features="lxml")
+def _fetch_search_soup(artist: str) -> BeautifulSoup | None:
+    """Fetch AllMusic's artist search results page as HTML using Playwright to bypass Cloudflare."""
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            )
+            page.goto(f"https://www.allmusic.com/search/artists/{artist}", timeout=30000)
+            page.wait_for_load_state("networkidle", timeout=30000)
+            html = page.content()
+            browser.close()
+        return BeautifulSoup(html, features="lxml")
+    except Exception:
+        return None
 
 
-def _parse_info_url(soup: BeautifulSoup) -> str | None:
+def _parse_info_url(soup: BeautifulSoup | None) -> str | None:
     """Parse AllMusic's search results HTML for the first matching artist's URL."""
-    for div in soup.findAll("div", {"class": "artist"}):
-        tag = """<a href="""
-        url = str(div)[str(div).find(tag) + len(tag) + 1 :]
-        return url[: url.find("""\"""")]
-    return None
+    if soup is None:
+        return None
+    link = soup.find("a", href=lambda x: x and "/artist/" in str(x))
+    return link.get("href") if link else None
 
 
 def _find_info_url(artist):
     return _parse_info_url(_fetch_search_soup(artist))
 
 
-def _compare_names(line_up_name, info_name):
+def _compare_names(line_up_name, info_name) -> int | None:
     line_up_name = unidecode(line_up_name.lower())
     info_name = unidecode(info_name.lower()).replace(
         "&amp;", "&"
@@ -35,18 +46,26 @@ def _compare_names(line_up_name, info_name):
     print("line_up_name: '", line_up_name, "'")
     if line_up_name == info_name.strip():
         return 1
+    return None
     # else: #added else in case of unstripped line up name ##Removed else because it is too lacks
     #     return (' '+info_name.strip()).find(line_up_name) #offset ' ' so that when the line starts with the act name it will return 1 instead of 0
 
 
 def _fetch_info_soup(info_url: str) -> BeautifulSoup:
-    """Fetch an AllMusic artist page as HTML."""
+    """Fetch an AllMusic artist page as HTML using Playwright to bypass Cloudflare."""
     try:
-        response = requests.get(info_url, headers=constants.HEADERS)
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            )
+            page.goto(info_url, timeout=30000)
+            page.wait_for_load_state("networkidle", timeout=30000)
+            html = page.content()
+            browser.close()
+        return BeautifulSoup(html, features="lxml")
+    except Exception as e:
         raise ConnectionError(f"Failed to fetch artist page at {info_url}: {e}") from e
-    return BeautifulSoup(response.text, features="lxml")
 
 
 def _parse_info(soup: BeautifulSoup) -> dict[str, str]:
@@ -127,7 +146,7 @@ def _get_info(act_name: str, info_url: str, act_url: str, verbose: bool) -> dict
     }
 
 
-def info_crawler(artists, verbose):
+def info_crawler(artists: list[dict], *, verbose: bool = False) -> list[dict]:
     all_info = []
     for artist in artists:
         info_url = _find_info_url(artist["name"])
