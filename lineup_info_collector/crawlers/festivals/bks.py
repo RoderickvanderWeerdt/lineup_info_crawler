@@ -6,14 +6,29 @@ from .registry import COLUMNS_WITH_DAY, register
 
 
 def _str_dayfinder(txt: str, day: str) -> str | int:
-    """Return `day` if it occurs in `txt`, else 0."""
+    """Return a day when it occurs in text.
+
+    Args:
+        txt: The text to search.
+        day: The day name to find.
+
+    Returns:
+        The supplied day when found, otherwise `0`.
+    """
     if txt.find(day) >= 0:
         return day
     return 0
 
 
 def _str_weekend_dayfinder(txt: str) -> str | None:
-    """Return whichever weekend day name occurs in `txt`, if any."""
+    """Find a weekend day name in text.
+
+    Args:
+        txt: The text to search.
+
+    Returns:
+        The matching day name, or `None` when no weekend day is found.
+    """
     if _str_dayfinder(txt, "Friday"):
         return "Friday"
     if _str_dayfinder(txt, "Saturday"):
@@ -24,7 +39,14 @@ def _str_weekend_dayfinder(txt: str) -> str | None:
 
 
 def parse_bks(soup: BeautifulSoup) -> list[dict]:
-    """Parse Best Kept Secret's lineup page HTML for artists."""
+    """Parse artists from Best Kept Secret lineup HTML.
+
+    Args:
+        soup: Parsed Best Kept Secret lineup page HTML.
+
+    Returns:
+        Artist dictionaries containing name, link, day, and backup styles.
+    """
     artists = []
     for div in soup.find_all("a", attrs={"class": "act"}):
         name_tag = div.find("h3")
@@ -48,5 +70,12 @@ def parse_bks(soup: BeautifulSoup) -> list[dict]:
     default_columns=COLUMNS_WITH_DAY,
 )
 def crawl(params: CrawlParams) -> list[dict]:
-    """Crawl Best Kept Secret's lineup page for artists."""
+    """Crawl Best Kept Secret's lineup page for artists.
+
+    Args:
+        params: Crawl parameters containing the lineup page URL.
+
+    Returns:
+        Artist dictionaries containing name, link, day, and backup styles.
+    """
     return parse_bks(_get_soup(params.url))

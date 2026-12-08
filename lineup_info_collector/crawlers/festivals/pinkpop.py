@@ -6,7 +6,14 @@ from .registry import COLUMNS_WITH_DAY, register
 
 
 def parse_pinkpop(soup: BeautifulSoup) -> list[dict]:
-    """Parse Pinkpop's lineup page HTML for artists."""
+    """Parse artists from Pinkpop lineup HTML.
+
+    Args:
+        soup: Parsed Pinkpop lineup page HTML.
+
+    Returns:
+        Artist dictionaries containing name, link, and day.
+    """
     artists = []
     for div in soup.find_all("a", attrs={"data-day": ["friday", "saturday", "sunday"]}):
         text = div.text.strip()
@@ -22,5 +29,12 @@ def parse_pinkpop(soup: BeautifulSoup) -> list[dict]:
     default_columns=COLUMNS_WITH_DAY,
 )
 def crawl(params: CrawlParams) -> list[dict]:
-    """Crawl Pinkpop's lineup page for artists."""
+    """Crawl Pinkpop's lineup page for artists.
+
+    Args:
+        params: Crawl parameters containing the lineup page URL.
+
+    Returns:
+        Artist dictionaries containing name, link, and day.
+    """
     return parse_pinkpop(_get_soup(params.url))
