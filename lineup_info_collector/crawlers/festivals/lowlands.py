@@ -1,5 +1,6 @@
-from lineup_info_collector.crawlers.festivals.registry import register
-from lineup_info_collector.crawlers.utils import _get_soup
+from ...params import CrawlParams
+from ..utils import _get_soup
+from .registry import register
 
 
 def _get_lowlands_styles(url: str) -> str:
@@ -19,8 +20,8 @@ def _get_lowlands_styles(url: str) -> str:
     return div.text.strip()
 
 
-@register("lowlands")
-def crawl(params: dict) -> list[dict]:
+@register("lowlands", default_url="https://lowlands.nl/acts/")
+def crawl(params: CrawlParams) -> list[dict]:
     """Crawl Lowlands' lineup page for artists.
 
     Args:
@@ -29,7 +30,7 @@ def crawl(params: dict) -> list[dict]:
     Returns:
         A list of artist dicts with `name`, `link`, and `backup_styles` keys.
     """
-    soup = _get_soup(params["URL"])
+    soup = _get_soup(params.url)
     artists = []
     for div in soup.find_all("a", attrs={"class": "act-list-card__button"}):  # changed to 2026 terminology
         href = "https://www.lowlands.nl" + div.attrs["href"]

@@ -1,7 +1,7 @@
 from bs4 import BeautifulSoup
 import requests
 
-from lineup_info_collector import constants
+from .. import constants
 
 
 def _get_soup(url: str):
