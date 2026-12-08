@@ -17,7 +17,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    """Crawl a lineup, enrich it with AllMusic/MusicBrainz info, and export it to CSV."""
+    """Crawl a lineup, enrich it with MusicBrainz info, and export it to CSV."""
     args = parse_args()
     params = CrawlParams(
         festival=args.festival,

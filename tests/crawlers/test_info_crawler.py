@@ -1,5 +1,4 @@
 from lineup_info_collector.crawlers.artist_matching import compare_names
-from lineup_info_collector.crawlers.info_crawler import _choose_info
 from lineup_info_collector.crawlers.musicbrainz import _retry_after_seconds, map_artist, select_artist
 
 
@@ -77,15 +76,6 @@ def test_map_musicbrainz_missing_fields_uses_sentinels_and_preserves_act_url():
     assert mapped["genres"] == ";"
     assert mapped["styles"] == ";"
     assert mapped["act_url"] == "https://festival/acts/example"
-
-
-def test_choose_info_prefers_allmusic_and_uses_musicbrainz_as_fallback():
-    allmusic = {"info_url": "https://allmusic.com/artist/example"}
-    musicbrainz = {"info_url": "https://musicbrainz.org/artist/example"}
-
-    assert _choose_info(allmusic, musicbrainz) is allmusic
-    assert _choose_info(None, musicbrainz) is musicbrainz
-
 
 def test_retry_after_seconds_honors_api_interval_and_invalid_values():
     assert _retry_after_seconds("2") == 2

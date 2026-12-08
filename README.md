@@ -58,15 +58,14 @@ for artist in artists_info:
 
 ```
 
-### Artist metadata sources
+### Artist metadata
 
-AllMusic is the primary metadata source. When it is unavailable, blocked, has no
-safe exact-name match, or cannot be parsed, the crawler falls back to MusicBrainz.
-MusicBrainz genres populate `genres`; `styles` stays blank because MusicBrainz
-tags are not an equivalent field. Group life spans may populate `activeDate`, but
-person life spans do not. `info_url` identifies the provider that supplied the
-record. Ambiguous names and provider failures retain the existing `";"` missing
-value sentinel and do not stop the rest of the lineup.
+The crawler uses MusicBrainz for artist metadata. Exact normalized name matches
+are required; ambiguous names and provider failures retain the existing `";"`
+missing-value sentinel and do not stop the rest of the lineup. MusicBrainz genres
+populate `genres`; `styles` stays blank because MusicBrainz tags are not an
+equivalent field. Group life spans may populate `activeDate`, but person life
+spans do not. `info_url` points to the matched MusicBrainz artist page.
 
 MusicBrainz requests use the public API with a descriptive User-Agent and at most
 one request per second. The public service is free for non-commercial use; check
