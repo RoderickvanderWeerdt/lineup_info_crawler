@@ -1,30 +1,26 @@
-from lineup_info_collector.crawlers.info_crawler import (
-    _choose_info,
-    _compare_names,
-    _map_musicbrainz_artist,
-    _retry_after_seconds,
-    _select_musicbrainz_artist,
-)
+from lineup_info_collector.crawlers.artist_matching import compare_names
+from lineup_info_collector.crawlers.info_crawler import _choose_info
+from lineup_info_collector.crawlers.musicbrainz import _retry_after_seconds, map_artist, select_artist
 
 
 def test_compare_names_exact_match():
-    assert _compare_names("Foo Fighters", "Foo Fighters")
+    assert compare_names("Foo Fighters", "Foo Fighters")
 
 
 def test_compare_names_followed_by_suffix():
-    assert _compare_names("the beatles", "the beatles (followed by a solo career)")
+    assert compare_names("the beatles", "the beatles (followed by a solo career)")
 
 
 def test_compare_names_normalizes_case_diacritics_and_whitespace():
-    assert _compare_names("Beyoncé", "  beyonce  ")
+    assert compare_names("Beyoncé", "  beyonce  ")
 
 
 def test_compare_names_no_match():
-    assert not _compare_names("Foo Fighters", "Muse")
+    assert not compare_names("Foo Fighters", "Muse")
 
 
 def test_compare_names_does_not_match_partial_name():
-    assert not _compare_names("abcd", "abcdefgh")
+    assert not compare_names("abcd", "abcdefgh")
 
 
 def test_select_musicbrainz_artist_requires_an_unambiguous_exact_match():
@@ -35,7 +31,7 @@ def test_select_musicbrainz_artist_requires_an_unambiguous_exact_match():
         ]
     }
 
-    assert _select_musicbrainz_artist(artists, "the national") is None
+    assert select_artist(artists, "the national") is None
 
 
 def test_map_musicbrainz_group_artist():
@@ -47,7 +43,7 @@ def test_map_musicbrainz_group_artist():
         "genres": [{"name": "indie rock"}, {"name": "alternative"}],
     }
 
-    assert _map_musicbrainz_artist(artist, "Example Band", "https://festival/acts/example") == {
+    assert map_artist(artist, "Example Band", "https://festival/acts/example") == {
         "name": "Example Band",
         "activeDate": "2009 - Present",
         "genres": "indie rock;alternative",
@@ -65,13 +61,13 @@ def test_map_musicbrainz_person_does_not_use_life_span():
         "life-span": {"begin": "1980-01-01", "end": "2020-01-01"},
     }
 
-    assert _map_musicbrainz_artist(artist, "Example Person", "https://festival/acts/example")[
+    assert map_artist(artist, "Example Person", "https://festival/acts/example")[
         "activeDate"
     ] == ";"
 
 
 def test_map_musicbrainz_missing_fields_uses_sentinels_and_preserves_act_url():
-    mapped = _map_musicbrainz_artist(
+    mapped = map_artist(
         {"id": "artist-id", "name": "Example Band", "type": "Group"},
         "Example Band",
         "https://festival/acts/example",
