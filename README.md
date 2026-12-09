@@ -58,6 +58,23 @@ for artist in artists_info:
 
 ```
 
+### Artist metadata
+
+The crawler uses MusicBrainz for artist metadata. Exact normalized name matches
+are required; ambiguous names and provider failures retain the existing `";"`
+missing-value sentinel and do not stop the rest of the lineup. MusicBrainz genres
+populate `genres`; `styles` stays blank because MusicBrainz tags are not an
+equivalent field. Group life spans may populate `activeDate`, but person life
+spans do not. `info_url` points to the matched MusicBrainz artist page.
+
+MusicBrainz permits at most one request per second. The crawler therefore shares
+one rate-limited client across the complete lineup, covering both the search and
+detail request for every artist. Transient `503` responses are retried once using
+the server's `Retry-After` value. Requests also use a descriptive User-Agent.
+The public service is free for non-commercial use; check MusicBrainz commercial
+terms before commercial deployment. Existing CSV rows are not refreshed
+automatically.
+
 ## Configuration
 
 The `.yaml` files in the `params` directory are used to configure the crawler for different festivals. Each file contains parameters such as the festival name, URL to the lineup page, and CSS selectors to identify artist names on the page.
