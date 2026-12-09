@@ -1,4 +1,5 @@
 import time
+from typing import TypeGuard
 
 import requests
 
@@ -7,41 +8,59 @@ from lineup_info_collector.crawlers.artist_matching import compare_names
 
 _LUCENE_SPECIAL_CHARACTERS = r'+-&|!(){}[]^"~*?:\/'
 
+type JsonObject = dict[str, object]
+type ArtistInfo = dict[str, str]
+
+
+def _is_json_object(value: object) -> TypeGuard[JsonObject]:
+    """Check that a decoded JSON value is an object with string keys."""
+    return isinstance(value, dict) and all(isinstance(key, str) for key in value)
+
 
 def escape_query(value: str) -> str:
     """Escape a user-supplied value for MusicBrainz Lucene syntax."""
     return "".join("\\" + char if char in _LUCENE_SPECIAL_CHARACTERS else char for char in value)
 
 
-def select_artist(search_data: dict, lineup_name: str) -> dict | None:
+def select_artist(search_data: JsonObject, lineup_name: str) -> JsonObject | None:
     """Select one exact, unambiguous MusicBrainz search result."""
-    if not isinstance(search_data.get("artists"), list):
+    artists = search_data.get("artists")
+    if not isinstance(artists, list):
         return None
-    exact_matches = [
-        artist
-        for artist in search_data["artists"]
-        if isinstance(artist, dict)
-        and isinstance(artist.get("id"), str)
-        and isinstance(artist.get("name"), str)
-        and compare_names(lineup_name, artist["name"])
-    ]
-    ids = {artist["id"] for artist in exact_matches}
-    return exact_matches[0] if len(ids) == 1 else None
+    exact_matches: dict[str, JsonObject] = {}
+    for artist in artists:
+        if not _is_json_object(artist):
+            continue
+        artist_id = artist.get("id")
+        artist_name = artist.get("name")
+        if (
+            isinstance(artist_id, str)
+            and isinstance(artist_name, str)
+            and compare_names(lineup_name, artist_name)
+        ):
+            exact_matches[artist_id] = artist
+    return next(iter(exact_matches.values())) if len(exact_matches) == 1 else None
 
 
-def _year(date: str | None) -> str | None:
+def _year(date: object) -> str | None:
     """Extract a four-digit year from a MusicBrainz date."""
-    if not date:
+    if not isinstance(date, str):
         return None
     year = date[:4]
     return year if year.isdigit() else None
 
 
-def map_artist(artist: dict, act_name: str, act_url: str) -> dict[str, str]:
+def map_artist(
+    artist: JsonObject, act_name: str, act_url: str
+) -> ArtistInfo:
     """Map a MusicBrainz artist response to the crawler output shape."""
+    artist_id = artist.get("id")
+    if not isinstance(artist_id, str):
+        raise TypeError("MusicBrainz artist is missing a valid ID")
+
     active_date = ";"
-    if artist.get("type") == "Group" and isinstance(artist.get("life-span"), dict):
-        life_span = artist["life-span"]
+    life_span = artist.get("life-span")
+    if artist.get("type") == "Group" and _is_json_object(life_span):
         begin = _year(life_span.get("begin"))
         end = _year(life_span.get("end"))
         if begin:
@@ -50,9 +69,10 @@ def map_artist(artist: dict, act_name: str, act_url: str) -> dict[str, str]:
     raw_genres = artist.get("genres", [])
     genres = (
         [
-            genre["name"]
-            for genre in raw_genres
-            if isinstance(genre, dict) and isinstance(genre.get("name"), str)
+            name
+            for value in raw_genres
+            if _is_json_object(value)
+            and isinstance(name := value.get("name"), str)
         ]
         if isinstance(raw_genres, list)
         else []
@@ -63,7 +83,7 @@ def map_artist(artist: dict, act_name: str, act_url: str) -> dict[str, str]:
         "genres": ";".join(genres) or ";",
         "styles": ";",
         "act_url": act_url,
-        "info_url": f"https://musicbrainz.org/artist/{artist['id']}",
+        "info_url": f"https://musicbrainz.org/artist/{artist_id}",
     }
 
 
@@ -88,7 +108,7 @@ class Client:
         """Create a client with no previous request timestamp."""
         self._last_request_at: float | None = None
 
-    def _get(self, path: str, params: dict[str, str | int]) -> dict:
+    def _get(self, path: str, params: dict[str, str | int]) -> JsonObject:
         """Fetch and decode one MusicBrainz JSON response."""
         if self._last_request_at is not None:
             wait = constants.MUSICBRAINZ_REQUEST_INTERVAL - (
@@ -120,12 +140,12 @@ class Client:
         except ValueError as error:
             message = f"MusicBrainz returned malformed JSON for {path}"
             raise ValueError(message) from error
-        if not isinstance(data, dict):
+        if not _is_json_object(data):
             message = f"MusicBrainz returned an unexpected response for {path}"
             raise TypeError(message)
         return data
 
-    def get_info(self, act_name: str, act_url: str) -> dict[str, str] | None:
+    def get_info(self, act_name: str, act_url: str) -> ArtistInfo | None:
         """Search for and map one exact MusicBrainz artist match."""
         search_data = self._get(
             "artist",
@@ -144,7 +164,7 @@ class Client:
         return map_artist(detail, act_name, act_url)
 
 
-def get_info(client: Client, act_name: str, act_url: str) -> dict[str, str] | None:
+def get_info(client: Client, act_name: str, act_url: str) -> ArtistInfo | None:
     """Get MusicBrainz metadata while isolating provider failures."""
     try:
         return client.get_info(act_name, act_url)
