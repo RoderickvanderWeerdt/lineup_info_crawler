@@ -76,7 +76,13 @@ def _retry_after_seconds(value: str | None) -> float:
 
 
 class Client:
-    """Rate-limited client for the MusicBrainz artist API."""
+    """Rate-limit MusicBrainz requests across the complete lineup crawl.
+
+    MusicBrainz permits at most one request per second. A shared client retains
+    the previous request time so both calls per artist and calls between artists
+    respect that limit. Transient 503 responses are retried once using the
+    server's `Retry-After` header.
+    """
 
     def __init__(self) -> None:
         """Create a client with no previous request timestamp."""
