@@ -13,7 +13,11 @@ type ArtistInfo = dict[str, str]
 
 
 def _is_json_object(value: object) -> TypeGuard[JsonObject]:
-    """Check that a decoded JSON value is an object with string keys."""
+    """Validate a JSON object and narrow matching values to `JsonObject`.
+
+    `TypeGuard` lets the type checker treat `value` as `dict[str, object]`
+    after this runtime check succeeds.
+    """
     return isinstance(value, dict) and all(isinstance(key, str) for key in value)
 
 
